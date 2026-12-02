@@ -1,83 +1,135 @@
-# Bookinglane Frontend Handoff
+# Bookinglane — AI-Powered Airport Transfer Assistant
 
-**Live demo:** [https://9tx8mocried4.run.agentplace.io](https://9tx8mocried4.run.agentplace.io)
+A conversational airport-transfer demo that helps travelers explore a suitable vehicle category, provide trip details, and review an inquiry draft.
 
-## Project
+**[Live demo](https://9tx8mocried4.run.agentplace.io)**
 
-Bookinglane is an independent frontend-engineering demonstration of a conversational airport-transfer assistant inspired by Bookinglane. It helps a traveler compare a provisional vehicle fit using passenger and luggage counts, gather trip details, and review a compact inquiry draft.
+> **Independent portfolio project.** This is not an official Bookinglane product or booking service. Recommendations are provisional; no live prices, availability, reservations, payments, or inquiry submissions are provided.
 
-This is **not an official Bookinglane product**. The assistant has no live pricing, availability, reservation, payment, or inquiry-submission capability. A draft is for review only and is not sent or booked. Vehicle photos are representative and do not confirm the Bookinglane fleet. Customers should use Bookinglane’s official site for current options and actual bookings.
+## Overview
 
-The demo uses the published FAQ capacities as provisional guidance: Premium Sedan (3 passengers / 3 carry-on suitcases), Premium SUV (6 / 5), and Sprinter Van (12 / 8). The fit is not a guarantee; luggage dimensions and actual vehicle configuration can affect fit.
+This project demonstrates how a conversational AI experience can render structured, interactive React interfaces instead of relying exclusively on chat messages. The agent can present a vehicle recommendation based on passenger and luggage counts and then guide a traveler toward reviewing an inquiry summary.
 
-## Technologies
+The published demo runs on **Agentplace**. This repository is a **curated source-code excerpt for review**, not a standalone runnable copy of the deployed application.
 
-- React 18 and TypeScript
-- Agentplace A2UI surfaces and AG-UI event flow
-- MobX and `mobx-react-lite` for synchronized client state
-- Tailwind CSS 4 and the project’s CSS theme tokens
-- `react-intl` for number and message formatting; Lucide React icons
-- Bun-managed client/server packages, Node.js test scripts, and esbuild
+## Demo and screenshots
 
-The original client and server manifests and lockfiles are included unchanged. They describe the original Agentplace packages, not a newly invented standalone package.
+**[Open the live Bookinglane demo](https://9tx8mocried4.run.agentplace.io)**
 
-## Frontend architecture and A2UI flow
+Add screenshots after capturing them from the live demo:
+![Vehicle recommendation card](images/vehicle-recommendation.png)
+![Inquiry summary](images/inquiry-summary.png)
+![Mobile layout](images/mobile-layout.png)
 
-A2UI lets the conversational agent describe a typed screen while the React client owns its actual rendering:
+## Key frontend features
+
+- **Vehicle recommendations:** Displays a recommendation only when the passenger and luggage counts fit the selected category and it is the smallest listed category that fits.
+- **Responsive React surfaces:** Uses compact content for narrow containers and a wider image-and-details layout when space allows.
+- **Inquiry review:** A **Review inquiry** action sends the current recommendation context back into the conversation so the agent can display an inquiry draft.
+- **Conversation-backed summary:** Organizes current details into _Trip_, _Passengers & luggage_, and _Vehicle_, highlighting missing required information.
+- **Context-sensitive details:** Requests a flight number for airport pickup, and distinguishes unspecified special requirements from an explicit “none.”
+- **Image fallback:** Uses representative vehicle photos with an inline vehicle-silhouette fallback if a photo cannot be loaded.
+- **Typed component contracts:** Keeps vehicle rules and IDs in shared TypeScript definitions, with server-side A2UI component contracts and validation.
+
+### Vehicle categories
+
+The demo uses published FAQ capacities as provisional guidance; actual vehicle configuration and luggage dimensions can affect suitability.
+
+| Category      | Passengers | Carry-on suitcases |
+| ------------- | ---------: | -----------------: |
+| Premium Sedan |          3 |                  3 |
+| Premium SUV   |          6 |                  5 |
+| Sprinter Van  |         12 |                  8 |
+
+Vehicle photographs are illustrative and do not confirm the official fleet.
+
+## Tech stack
+
+| Area            | Technologies                                                 |
+| --------------- | ------------------------------------------------------------ |
+| UI              | React 18, TypeScript                                         |
+| Styling         | Tailwind CSS 4, CSS theme tokens, responsive container rules |
+| Agent-driven UI | Agentplace A2UI surfaces, AG-UI events                       |
+| Client state    | MobX, `mobx-react-lite`                                      |
+| UI utilities    | `react-intl`, Lucide React                                   |
+| Tooling         | Bun, Node.js test scripts, esbuild                           |
+
+## Architecture
+
+The agent describes a **typed A2UI surface**; the React client is responsible for rendering it. Agentplace provides the surrounding conversation and transport runtime.
 
 ```text
-Server component contracts
-        ↓
-RenderSurface emits A2UI surface events and AG-UI state events
-        ↓
-AguiClientConsumer routes surface events and state snapshots/deltas
-        ↓
-A2uiSurfaceStore + UiStateStore (MobX), coordinated through MessagesStore
-        ↓
-SurfaceRenderer resolves the A2UI tree and selects the registered React component
-        ↓
+Server-side surface contracts
+              |
+              v
+RenderSurface / A2UI and AG-UI events
+              |
+              v
+       AguiClientConsumer
+              |
+              v
+          MessagesStore
+              |
+              v
+ A2uiSurfaceStore + UiStateStore (MobX)
+              |
+              v
+         SurfaceRenderer
+              |
+              v
 VehicleRecommendation / InquirySummary
 ```
 
-The server-side contracts define component props, validation, composition, and text fallbacks. The agent’s client registry maps the contract names to React components. `SurfaceRenderer` resolves the A2UI tree and supplies each component with the current surface context. `A2uiSurfaceStore` holds surfaces; `UiStateStore` mirrors synchronized form/UI data. The Agentplace A2UI walker, AG-UI implementation, transport, and other vendored runtime modules are intentionally not included in this excerpt.
+- **Server contracts** define allowed props, validation rules, composition, and text fallbacks.
+- **Client registry and renderer** resolve the A2UI component names to React components.
+- **MobX stores** maintain the surfaced component tree and synchronized UI/form state.
+- **Conversation action**: selecting **Review inquiry** dispatches `reviewInquiry` with the displayed vehicle details, passenger and luggage counts, fit explanation, and known trip fields. The conversational agent can then show an updated inquiry summary.
 
-## Custom components
+This action is for review only: it does **not** create a booking or transmit an inquiry to Bookinglane.
 
-### `VehicleRecommendation`
+## Code walkthrough
 
-`agent-dev-client/src/app/agent/surfaces/VehicleRecommendation.tsx` renders a vehicle card only when the supplied counts fit the selected category and it is the smallest listed category that fits. It shows the provisional status, explanation, passenger and luggage counts, published capacities, representative photo, and an accessible inquiry-review action. Responsive container rules use compact labels on narrow cards and a wider image-and-details layout when space permits.
+| File                                                                 | Responsibility                                                             |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `shared/vehicle-catalog.ts`                                          | Vehicle IDs, types, capacities, names, and smallest-fitting-category logic |
+| `agent-dev-client/src/app/agent/surfaces/VehicleRecommendation.tsx`  | Recommendation card and reusable `VehicleImage` fallback                   |
+| `agent-dev-client/src/app/agent/surfaces/InquirySummary.tsx`         | Read-only inquiry draft built from conversation-backed values              |
+| `agent-dev-client/src/app/agent/surfaces/vehicle-recommendation.css` | Surface-specific motion styling                                            |
+| `agent-dev-client/src/app/agent/surfaces/index.ts`                   | Client surface registration                                                |
+| `agent-dev-server/src/surfaces/`                                     | Surface contracts and tests                                                |
+| `agent-dev-client/src/app/lib/a2ui/`                                 | Registry, surface renderer, and surrounding A2UI integration context       |
+| `agent-dev-client/src/app/lib/state/`                                | MobX surface and UI-state stores                                           |
+| `agent-dev-client/src/app/lib/messaging/`                            | AG-UI event consumption and message coordination                           |
 
-The same file exports `VehicleImage`, used by the inquiry summary. It loads the representative Agentplace-hosted photo and falls back to an inline vehicle silhouette if the photo fails. `vehicle-recommendation.css` provides the card’s motion styling; the global app styles provide theme colors, typography, and Tailwind tokens.
-
-### `InquirySummary`
-
-`agent-dev-client/src/app/agent/surfaces/InquirySummary.tsx` renders a read-only draft grouped into Trip, Passengers & luggage, and Vehicle. It uses current conversation-backed values, visibly marks required missing details, asks for a flight number only for an airport pickup, and distinguishes unmentioned special requirements from an explicit “none.” Its responsive layout adapts the trip and vehicle details to the available width. The component does not edit, submit, book, or take payment.
-
-The shared catalog and types in `shared/vehicle-catalog.ts` are the source of vehicle IDs, capacities, names, and the smallest-fitting-category calculation. Matching contracts and tests are under `agent-dev-server/src/surfaces/`.
-
-## Recommendation-to-inquiry interaction
-
-When the visitor selects **Review inquiry**, the recommendation component dispatches the `reviewInquiry` action with the displayed vehicle, counts, capacities, fit explanation, and any known non-empty trip details. The surface renderer synchronizes the current UI state and starts a new conversational turn with the action name and context. The agent can then render the current inquiry draft in the same conversation. This is a display/review action only; it does not send the inquiry to Bookinglane or cause an external booking effect.
+The extracted files preserve their original relative paths and import structure so the integration can be reviewed in context.
 
 ## Tests and verification
 
-Relevant copied tests cover server contract validation/registration, A2UI layout/registry constraints, AG-UI event routing, MobX surface and UI-state behavior, rerendering, and mobile stage scrolling. There are no standalone React DOM tests for these two custom components in the excerpt.
+The included test files cover surface contract validation and registration, layout and registry constraints, AG-UI event routing, MobX state synchronization, rerendering, and mobile stage scrolling.
 
-The original package scripts are:
+In the **full original Agentplace workspace**, the recorded verification included:
 
-```sh
+- **511/511 client tests** passing
+- **16 relevant server tests** passing
+- A standard build check with **0 errors and 0 warnings**
+
+Original workspace commands:
+
+```bash
 cd agent-dev-client && bun run test
 cd agent-dev-server && bun run test
 ```
 
-These commands are intended for the **full original Agentplace workspace**. They are not a promise that this curated excerpt can run them: the handoff excludes platform vendor code and the rest of the host application. In the original workspace, prior verification recorded 511/511 client tests, 16 relevant server tests, and a standard Agentplace build with 0 errors and 0 warnings. Those checks were not rerun against this extracted folder.
+These results and commands apply to the **original workspace**, not to an independent build of this excerpt. The two custom screens do not have standalone React DOM test files in the handoff.
 
-## Scope and limitations of this handoff
+## Repository scope and limitations
 
-- Selected files retain their original relative paths and imports. The excerpt is for source review and is **not verified as an independently installable or runnable application**.
-- Agentplace vendor libraries, the complete host application, server runtime/configuration, and unrelated platform files are omitted. Some imports therefore resolve only in the original workspace.
-- The included manifests and lockfiles are the original project files; they do not supply the omitted platform source or make the excerpt self-contained.
-- Representative vehicle photos use public Agentplace-hosted media URLs; a silhouette fallback is present if an image does not load.
-- This handoff excludes environment files, credentials, `.agent/mcp.json`, private runtime configuration, build output, dependency directories, and conversation/runtime logs.
+This repository is designed for **source review**. It does not include the complete Agentplace host application, vendored A2UI/AG-UI implementation, conversation runtime, or private runtime configuration. Consequently, some imports rely on omitted host code, and the excerpt has **not been verified as independently installable or runnable**. The included original package manifests and lockfiles do not change that limitation.
 
-This package is intended to show the custom component work and the relevant integration context without copying the published application or the complete Agentplace platform.
+The demo also has no live pricing, availability checks, reservation functionality, payment processing, or inquiry submission. Photos are representative and hosted on public Agentplace media URLs; the UI has a silhouette fallback.
+
+Sensitive environment files, credentials, private configuration, logs, build artifacts, and dependency directories were excluded from the handoff.
+
+---
+
+**Try the [live demo](https://9tx8mocried4.run.agentplace.io)** to see the components in their intended conversational environment.
