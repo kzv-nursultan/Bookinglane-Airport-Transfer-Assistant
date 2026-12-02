@@ -16,7 +16,6 @@ The published demo runs on **Agentplace**. This repository is a **curated source
 
 **[Open the live Bookinglane demo](https://9tx8mocried4.run.agentplace.io)**
 
-Add screenshots after capturing them from the live demo:
 ![Vehicle recommendation card](images/vehicle-recommendation.png)
 ![Inquiry summary](images/inquiry-summary.png)
 ![Mobile layout](images/mobile-layout.png)
