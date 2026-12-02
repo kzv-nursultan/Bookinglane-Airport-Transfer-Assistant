@@ -6,6 +6,14 @@ A conversational airport-transfer demo that helps travelers explore a suitable v
 
 > **Independent portfolio project.** This is not an official Bookinglane product or booking service. Recommendations are provisional; no live prices, availability, reservations, payments, or inquiry submissions are provided.
 
+## Video Walkthrough
+
+Watch a short demonstration of Bookinglane's conversational
+flow, vehicle recommendation UI, inquiry summary,
+and responsive layouts.
+
+[Watch the video walkthrough](https://drive.google.com/file/d/14sZqFEZuqT1e5tMWvBAS18XQ9buacqZb/view?usp=sharing)
+
 ## Overview
 
 This project demonstrates how a conversational AI experience can render structured, interactive React interfaces instead of relying exclusively on chat messages. The agent can present a vehicle recommendation based on passenger and luggage counts and then guide a traveler toward reviewing an inquiry summary.
